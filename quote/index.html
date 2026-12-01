@@ -134,6 +134,7 @@
   <footer>
     Construction and Renovation CRJ LLC<br>
     Licensed &amp; insured &middot; NJ HIC Reg. #13VH12981200<br>
+    <span id="pixelNotice" hidden>This page uses the Meta pixel to measure our ads. <a href="../privacy/">Privacy and your ad choices</a><br></span>
     <a href="../">Back</a>
   </footer>
 </main>
@@ -145,6 +146,24 @@
   // While this is empty, or if the receiver fails, the page hands the request to WhatsApp instead.
   const RECEIVER_URL = 'https://script.google.com/macros/s/AKfycbyWeVVToucjljCAdyPEmoXoDl-DybkvuQZSpJ6TLvh_q5fbGxG7Zk0rqxSRKqQgLFFtZA/exec';
   const WHATSAPP = '13105619721';
+
+  // "pixel de CRj", CRJ's portfolio (business 856795730484076). Reports PageView and, only when the
+  // receiver saved the request, Lead. It never sends what the visitor typed. Empty = pixel off.
+  const META_PIXEL_ID = '1357263919820827';
+  if(META_PIXEL_ID){
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    window.fbq('set', 'autoConfig', false, META_PIXEL_ID);
+    window.fbq('init', META_PIXEL_ID);
+    window.fbq('track', 'PageView');
+    document.getElementById('pixelNotice').hidden = false;
+  }
+  function trackLead(){
+    if(META_PIXEL_ID && window.fbq) window.fbq('track', 'Lead', { content_name: 'CRJ estimate request' });
+  }
 
   const SERVICES = [
     ['interior_painting', 'Interior painting'], ['exterior_painting', 'Exterior painting'],
@@ -270,7 +289,7 @@
     btn.disabled = true; status.className = 'status'; status.textContent = 'Sending...';
     fetch(RECEIVER_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) })
       .then(function(r){ return r.json(); })
-      .then(function(res){ if(!res || !res.ok) throw new Error((res && res.error) || 'not saved'); showDone(p, true); })
+      .then(function(res){ if(!res || !res.ok) throw new Error((res && res.error) || 'not saved'); trackLead(); showDone(p, true); })
       .catch(function(){ btn.disabled = false; status.textContent = ''; showDone(p, false); });
   });
 })();

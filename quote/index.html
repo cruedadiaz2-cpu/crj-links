@@ -203,9 +203,14 @@
   // Where did this visitor come from? Known ?src= values only, then the Meta in-app browser, then the referrer.
   function crjSource(){
     const KNOWN = { instagram:'Instagram', ig:'Instagram', facebook:'Facebook', fb:'Facebook', google:'Google', website:'Website' };
+    // Paid Meta ads link here with ?src=ad_{{site_source_name}} (Meta fills fb, ig, msg, an, th),
+    // so a request from an ad never looks like one from the Page or the bio link.
+    const ADS = { ad_fb:'Facebook ad', ad_ig:'Instagram ad', ad_msg:'Messenger ad', ad_an:'Meta ad (partner apps)', ad_th:'Threads ad' };
     const m = /[?&]src=([^&#]*)/.exec(location.search);
     let p = '';
     try { p = m ? decodeURIComponent(m[1]).toLowerCase() : ''; } catch(e){}
+    if(ADS.hasOwnProperty(p)) return ADS[p];
+    if(p.indexOf('ad_') === 0) return 'Meta ad';
     if(KNOWN.hasOwnProperty(p)) return KNOWN[p];
     const ua = navigator.userAgent || '';
     if(/Instagram/i.test(ua)) return 'Instagram';

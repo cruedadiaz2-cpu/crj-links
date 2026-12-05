@@ -53,6 +53,15 @@
   .status.error { color: #FF9C8A; }
   .note { color: var(--muted); font-size: 13px; line-height: 1.5; text-align: center; }
   .note a { color: var(--naranja); }
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 10px; }
+  .quick a.btn { margin: 0; padding: 14px 10px; font-size: 16px; }
+  a.btn.wa { background: #25D366; color: #0B2E17; }
+  .or { text-align: center; color: var(--muted); font-size: 14px; margin: 6px 0 18px; }
+  details.more { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin: 0 0 16px; }
+  details.more summary { cursor: pointer; padding: 14px 16px; font-weight: 600; color: var(--naranja); font-size: 15px; }
+  details.more summary span { color: var(--muted); font-weight: 400; }
+  details.more .inner { padding: 0 12px 4px; }
+  details.more fieldset { background: var(--carbon); }
   #done { display: none; text-align: center; padding-top: 10px; }
   #done h2 { font-size: 24px; margin: 0 0 10px; }
   #done p { color: var(--text); line-height: 1.55; margin: 0 0 22px; }
@@ -68,12 +77,30 @@
     <h1>Get a free estimate</h1>
     <p class="sub">Tell us what you need done. We call or text you to set up a visit, and you get the price before any work starts.</p>
 
+    <div class="quick">
+      <a class="btn" id="callBtn" href="tel:+13105619721">Call us</a>
+      <a class="btn wa" id="waBtn" href="https://wa.me/13105619721?text=Hi%20CRJ%20Construction%20%26%20Renovation%2C%20I%27d%20like%20more%20information%20about%20your%20services%20and%20a%20free%20estimate%2E">WhatsApp us</a>
+    </div>
+    <p class="or">(310) 561-9721 &middot; or leave your number and we call you</p>
+
     <fieldset>
-      <legend>What do you need?</legend>
-      <p class="hint">Pick all that apply.</p>
+      <legend>Quick request</legend>
+      <p class="hint">What do you need? Pick all that apply.</p>
       <div class="choices" id="services"></div>
+      <label class="field">Your name <b>*</b>
+        <input type="text" id="name" maxlength="120" autocomplete="name" required>
+      </label>
+      <label class="field">Phone <b>*</b>
+        <input type="tel" id="phone" maxlength="30" autocomplete="tel" required>
+      </label>
+      <label class="field">Town or city <b>*</b>
+        <input type="text" id="town" maxlength="80" autocomplete="address-level2" required>
+      </label>
     </fieldset>
 
+    <details class="more">
+      <summary>Add more details <span>(optional)</span></summary>
+      <div class="inner">
     <fieldset>
       <legend>About the job</legend>
       <label class="field">Describe the project
@@ -91,24 +118,13 @@
       <label class="field">Street address <span style="color:var(--muted)">(optional)</span>
         <input type="text" id="address" maxlength="200" autocomplete="street-address">
       </label>
-      <div class="row">
-        <label class="field">Town or city <b>*</b>
-          <input type="text" id="town" maxlength="80" autocomplete="address-level2" required>
-        </label>
-        <label class="field">ZIP code <b>*</b>
-          <input type="text" id="zip" maxlength="10" inputmode="numeric" autocomplete="postal-code" required>
-        </label>
-      </div>
+      <label class="field">ZIP code
+        <input type="text" id="zip" maxlength="10" inputmode="numeric" autocomplete="postal-code">
+      </label>
     </fieldset>
 
     <fieldset>
       <legend>How do we reach you?</legend>
-      <label class="field">Full name <b>*</b>
-        <input type="text" id="name" maxlength="120" autocomplete="name" required>
-      </label>
-      <label class="field">Phone <b>*</b>
-        <input type="tel" id="phone" maxlength="30" autocomplete="tel" required>
-      </label>
       <label class="field">Email <span style="color:var(--muted)">(optional, for your confirmation)</span>
         <input type="email" id="email" maxlength="120" autocomplete="email">
       </label>
@@ -116,8 +132,10 @@
       <div class="choices" id="contactBy"></div>
       <p class="hint" style="margin-top:6px">Best time</p>
       <div class="choices" id="bestTime"></div>
-      <div class="trap" aria-hidden="true"><label>Website <input type="text" id="fWebsite" tabindex="-1" autocomplete="off"></label></div>
     </fieldset>
+      </div>
+    </details>
+    <div class="trap" aria-hidden="true"><label>Website <input type="text" id="fWebsite" tabindex="-1" autocomplete="off"></label></div>
 
     <p class="status" id="status" role="status"></p>
     <button type="submit" id="sendBtn">Send my request</button>
@@ -164,6 +182,13 @@
   function trackLead(){
     if(META_PIXEL_ID && window.fbq) window.fbq('track', 'Lead', { content_name: 'CRJ estimate request' });
   }
+  // A tap on "Call us" or "WhatsApp us" is reported as Contact (which button, nothing else),
+  // so the ad's call and WhatsApp contacts show up next to the form requests.
+  [['callBtn', 'Call button'], ['waBtn', 'WhatsApp button']].forEach(function(b){
+    document.getElementById(b[0]).addEventListener('click', function(){
+      if(META_PIXEL_ID && window.fbq) window.fbq('track', 'Contact', { content_name: b[1] });
+    });
+  });
 
   const SERVICES = [
     ['interior_painting', 'Interior painting'], ['exterior_painting', 'Exterior painting'],
@@ -259,8 +284,8 @@
 
   function problem(){
     if(!picked('services').length) return 'Pick at least one service.';
-    if(!val('town') || !val('zip')) return 'Add the town and ZIP code of the job.';
     if(!val('name')) return 'Add your name.';
+    if(!val('town')) return 'Add the town or city of the job.';
     if(val('phone').replace(/\D/g, '').length < 10) return 'Add a phone number with area code.';
     const email = val('email');
     if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Check the email address, or leave it empty.';
